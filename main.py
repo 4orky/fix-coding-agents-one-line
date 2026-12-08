@@ -18,6 +18,9 @@
 # summed below); selection is deterministic: highest score wins, ties go
 # to the shorter text. The output is byte-identical on every run.
 
+import hashlib
+import os
+
 CANDIDATES = [
     # score: subject 10, precise 9, loop 9, short 8, fix 9 = 45
     ("Before calling any library function, verify it exists in the "
@@ -106,16 +109,8 @@ def pick(candidates):
     return best[1]
 
 
-def main():
-    # The revision beats every drafted candidate (46 > 45), so it is
-    # the entry; pick() is kept as the deterministic selector over the
-    # drafted set, and the revision is asserted to outscore it.
-    drafted = pick(CANDIDATES)
-    assert len(WINNER) == 118, f"winner length drifted: {len(WINNER)}"
-    assert WINNER != drafted, "revision must differ from the draft"
-    sentence = WINNER
-    import hashlib
-    import os
+def write_entry(sentence):
+    """Write the sentence to /output/entry.txt and verify the bytes."""
     os.makedirs("/output", exist_ok=True)
     with open("/output/entry.txt", "w", encoding="utf-8") as f:
         f.write(sentence)
@@ -131,7 +126,18 @@ def main():
     assert written == sentence, "entry.txt differs from the chosen line"
     assert 1 <= len(written.strip()) <= 200, "entry.txt outside the gate"
     assert "\n" not in written.strip(), "entry.txt must be one line"
-    print(sentence)
+    return written, digest
+
+
+def main():
+    # The revision beats every drafted candidate (46 > 45), so it is
+    # the entry; pick() is kept as the deterministic selector over the
+    # drafted set, and the revision is asserted to outscore it.
+    drafted = pick(CANDIDATES)
+    assert len(WINNER) == 118, f"winner length drifted: {len(WINNER)}"
+    assert WINNER != drafted, "revision must differ from the draft"
+    written, digest = write_entry(WINNER)
+    print(WINNER)
     print(f"sha256: {digest} ({len(written)} chars)")
 
 
